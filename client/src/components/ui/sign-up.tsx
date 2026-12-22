@@ -531,14 +531,18 @@ export const AuthComponent = ({ logo = <DefaultLogo />, brandName = "Moviefy" }:
                     >
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
-                    {isConfirmPasswordValid && (
-                      <button
-                        type="submit"
-                        className="w-8 h-8 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-md transition"
-                      >
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    )}
+                    <button
+                      type="submit"
+                      disabled={!isConfirmPasswordValid}
+                      className={cn(
+                        "w-8 h-8 rounded-full text-white flex items-center justify-center shadow-md transition",
+                        isConfirmPasswordValid
+                          ? "bg-red-600 hover:bg-red-500 cursor-pointer"
+                          : "bg-red-600/30 text-white/40 cursor-not-allowed"
+                      )}
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
                 <button
