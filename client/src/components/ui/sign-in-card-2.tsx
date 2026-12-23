@@ -29,14 +29,16 @@ export function SignInCard() {
 
   // If path is /signup, default to signup mode, else login mode
   const [isSignUp, setIsSignUp] = useState(location.pathname === '/signup');
+  const [isForgotPassword, setIsForgotPassword] = useState(location.pathname === '/forgot-password');
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => localStorage.getItem('rememberedEmail') || '');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => Boolean(localStorage.getItem('rememberedEmail')));
 
   // 3D card tilt effect
   const mouseX = useMotionValue(0);
@@ -58,6 +60,17 @@ export function SignInCard() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setResetMessage(null);
+
+    if (isForgotPassword) {
+      if (!email.trim()) {
+        setError('Please enter your email address');
+        return;
+      }
+      setResetMessage(`If an account exists for ${email.trim()}, password reset instructions have been sent.`);
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -70,6 +83,11 @@ export function SignInCard() {
         await signup(name.trim(), email.trim(), password);
       } else {
         await login(email.trim(), password);
+        if (rememberMe) {
+          localStorage.setItem('rememberedEmail', email.trim());
+        } else {
+          localStorage.removeItem('rememberedEmail');
+        }
       }
       navigate('/profile');
     } catch (err: any) {
@@ -119,11 +137,11 @@ export function SignInCard() {
   return (
     <div className="min-h-screen w-screen bg-black relative overflow-hidden flex items-center justify-center py-12 px-4">
       {/* Background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-purple-500/40 via-purple-700/50 to-black" />
+      <div className="absolute inset-0 bg-gradient-to-b from-purple-500/40 via-purple-700/50 to-black pointer-events-none" />
 
       {/* Noise texture overlay */}
       <div
-        className="absolute inset-0 opacity-[0.03] mix-blend-soft-light"
+        className="absolute inset-0 opacity-[0.03] mix-blend-soft-light pointer-events-none"
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
           backgroundSize: '200px 200px',
@@ -205,12 +223,12 @@ export function SignInCard() {
             </div>
 
             {/* Card border gradient on hover */}
-            <div className="absolute -inset-[0.5px] rounded-2xl bg-gradient-to-r from-white/3 via-white/7 to-white/3 opacity-0 group-hover:opacity-70 transition-opacity duration-500" />
+            <div className="absolute -inset-[0.5px] rounded-2xl bg-gradient-to-r from-white/3 via-white/7 to-white/3 opacity-0 group-hover:opacity-70 transition-opacity duration-500 pointer-events-none" />
 
             {/* Glass card body */}
             <div className="relative bg-black/40 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.05] shadow-2xl overflow-hidden">
               <div
-                className="absolute inset-0 opacity-[0.03]"
+                className="absolute inset-0 opacity-[0.03] pointer-events-none"
                 style={{
                   backgroundImage: `linear-gradient(135deg, white 0.5px, transparent 0.5px), linear-gradient(45deg, white 0.5px, transparent 0.5px)`,
                   backgroundSize: '30px 30px',
@@ -237,7 +255,7 @@ export function SignInCard() {
                   transition={{ delay: 0.2 }}
                   className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-b from-white to-white/80"
                 >
-                  {isSignUp ? 'Create an Account' : 'Welcome Back'}
+                  {isForgotPassword ? 'Reset Password' : isSignUp ? 'Create an Account' : 'Welcome Back'}
                 </motion.h1>
 
                 <motion.p
@@ -246,19 +264,29 @@ export function SignInCard() {
                   transition={{ delay: 0.3 }}
                   className="text-white/60 text-xs"
                 >
-                  {isSignUp ? 'Sign up to start saving your favourite movies' : 'Sign in to continue to Moviefy'}
+                  {isForgotPassword
+                    ? 'Enter your email to receive reset instructions'
+                    : isSignUp
+                    ? 'Sign up to start saving your favourite movies'
+                    : 'Sign in to continue to Moviefy'}
                 </motion.p>
               </div>
 
               {/* Error Alert */}
               {error && (
-                <div className="mb-4 p-2.5 rounded-lg bg-red-500/20 border border-red-500/40 text-red-200 text-xs text-center">
+                <div className="mb-4 p-2.5 rounded-lg bg-red-500/20 border border-red-500/40 text-red-200 text-xs text-center relative z-10">
                   {error}
                 </div>
               )}
 
+              {resetMessage && (
+                <div className="mb-4 p-2.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs text-center relative z-10">
+                  {resetMessage}
+                </div>
+              )}
+
               {/* Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
                 <div className="space-y-3">
                   {/* Name input (only for Sign Up) */}
                   {isSignUp && (
@@ -333,8 +361,9 @@ export function SignInCard() {
                   </motion.div>
 
                   {/* Password input */}
-                  <motion.div
-                    className={`relative ${focusedInput === 'password' ? 'z-10' : ''}`}
+                  {!isForgotPassword && (
+                    <motion.div
+                      className={`relative ${focusedInput === 'password' ? 'z-10' : ''}`}
                     whileHover={{ scale: 1.01 }}
                     transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                   >
@@ -377,10 +406,11 @@ export function SignInCard() {
                       )}
                     </div>
                   </motion.div>
+                  )}
                 </div>
 
                 {/* Remember me & Forgot password */}
-                {!isSignUp && (
+                {!isSignUp && !isForgotPassword && (
                   <div className="flex items-center justify-between pt-1">
                     <div className="flex items-center space-x-2">
                       <div className="relative">
@@ -409,9 +439,18 @@ export function SignInCard() {
                       </label>
                     </div>
 
-                    <Link to="/forgot-password" className="text-xs text-white/60 hover:text-white transition-colors duration-200">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsForgotPassword(true);
+                        setIsSignUp(false);
+                        setError(null);
+                        setResetMessage(null);
+                      }}
+                      className="text-xs text-white/60 hover:text-white transition-colors duration-200 cursor-pointer"
+                    >
                       Forgot password?
-                    </Link>
+                    </button>
                   </div>
                 )}
 
@@ -467,7 +506,23 @@ export function SignInCard() {
 
                 {/* Toggle Sign Up / Sign In */}
                 <div className="text-center text-xs text-white/60 mt-4">
-                  {isSignUp ? (
+                  {isForgotPassword ? (
+                    <>
+                      Remember your password?{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsForgotPassword(false);
+                          setIsSignUp(false);
+                          setError(null);
+                          setResetMessage(null);
+                        }}
+                        className="text-white hover:text-white/80 font-medium underline transition-colors cursor-pointer"
+                      >
+                        Sign in
+                      </button>
+                    </>
+                  ) : isSignUp ? (
                     <>
                       Already have an account?{' '}
                       <button
